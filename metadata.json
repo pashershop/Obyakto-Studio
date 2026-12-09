@@ -1,0 +1,6 @@
+{
+  "name": "অব্যক্ত স্টুডিও — Obyakto Studio",
+  "description": "Personal offline-first Bengali social media post and quote design studio for অব্যক্ত উপাখ্যান.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
