@@ -13,17 +13,44 @@ export function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+export function estimateDataUrlBytes(dataUrl: string): number {
+  const comma = dataUrl.indexOf(',');
+  if (comma === -1) return dataUrl.length;
+  const base64 = dataUrl.slice(comma + 1);
+  return Math.round((base64.length * 3) / 4);
+}
+
+export function formatBytesBn(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+}
+
 /**
- * Downscales huge camera photos (e.g. 4000x3000) cleanly to max 1600px
- * so Samsung Galaxy A06 (4GB RAM) & IndexedDB stay fast and lightweight.
+ * Downscales huge camera photos (e.g. 4000x3000) cleanly while strictly preserving
+ * the original aspect ratio so Samsung Galaxy A06 & IndexedDB stay fast.
  */
 export async function optimizeUploadedImage(
   file: File,
-  maxDimension = 1600
-): Promise<{ dataUrl: string; width: number; height: number; mimeType: string }> {
+  maxDimension = 1800
+): Promise<{
+  dataUrl: string;
+  width: number;
+  height: number;
+  mimeType: string;
+  fileSize: number;
+}> {
   const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
-  if (!validTypes.includes(file.type)) {
-    throw new Error('অনুগ্রহ করে শুধুমাত্র PNG, JPG বা WebP ছবি নির্বাচন করুন।');
+  const lowerName = file.name.toLowerCase();
+  const hasValidExt =
+    lowerName.endsWith('.png') ||
+    lowerName.endsWith('.jpg') ||
+    lowerName.endsWith('.jpeg') ||
+    lowerName.endsWith('.webp');
+  if (!validTypes.includes(file.type) && !hasValidExt) {
+    throw new Error('অনুগ্রহ করে শুধুমাত্র PNG, JPG, JPEG বা WebP ছবি নির্বাচন করুন।');
   }
 
   const rawDataUrl = await readFileAsDataUrl(file);
@@ -43,22 +70,34 @@ export async function optimizeUploadedImage(
   canvas.height = targetH;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    return { dataUrl: rawDataUrl, width: targetW, height: targetH, mimeType: file.type };
+    return {
+      dataUrl: rawDataUrl,
+      width: targetW,
+      height: targetH,
+      mimeType: file.type || 'image/jpeg',
+      fileSize: file.size || estimateDataUrlBytes(rawDataUrl),
+    };
   }
   ctx.drawImage(img, 0, 0, targetW, targetH);
 
-  // Preserve PNG alpha channel if PNG, otherwise export optimized JPEG
-  const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  // Preserve PNG alpha or WebP, otherwise export optimized high-quality JPEG
+  const outMime =
+    file.type === 'image/png' || lowerName.endsWith('.png')
+      ? 'image/png'
+      : file.type === 'image/webp' || lowerName.endsWith('.webp')
+        ? 'image/webp'
+        : 'image/jpeg';
   const outUrl =
     outMime === 'image/png'
       ? canvas.toDataURL('image/png')
-      : canvas.toDataURL('image/jpeg', 0.88);
+      : canvas.toDataURL(outMime, 0.9);
 
   return {
     dataUrl: outUrl,
     width: targetW,
     height: targetH,
     mimeType: outMime,
+    fileSize: estimateDataUrlBytes(outUrl),
   };
 }
 

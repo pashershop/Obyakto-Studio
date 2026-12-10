@@ -26,7 +26,7 @@ interface TemplatesViewProps {
   onSetPreviewTemplate: (template: PostTemplate | null) => void;
 }
 
-type CollectionFilter = 'all' | 'classic' | 'color' | 'custom';
+type CollectionFilter = 'all' | 'illustrated' | 'classic' | 'color' | 'custom';
 
 export const TemplatesView: React.FC<TemplatesViewProps> = ({
   selectedCategory,
@@ -50,7 +50,11 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
     if (collection === 'custom') return [];
     return BUILT_IN_TEMPLATES.filter((t) => {
       const matchCol = collection === 'all' || t.collection === collection;
-      const matchCat = selectedCategory === 'সব' || t.category === selectedCategory;
+      const matchCat =
+        selectedCategory === 'সব' ||
+        (selectedCategory === 'চিত্রিত প্রিমিয়াম'
+          ? t.collection === 'illustrated' || t.category === 'চিত্রিত প্রিমিয়াম'
+          : t.category === selectedCategory);
       return matchCol && matchCat;
     });
   }, [collection, selectedCategory]);
@@ -71,13 +75,14 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
             টেমপ্লেট গ্যালারি
           </h1>
           <p className="text-xs text-[#6D635A] dark:text-[#ACA298]">
-            ক্লাসিক ও কালার কালেকশনের ১৮+ মৌলিক বাংলা পোস্ট ডিজাইন
+            চিত্রিত প্রিমিয়াম, ক্লাসিক ও কালার কালেকশনের ৩৩টি বাংলা পোস্ট ডিজাইন
           </p>
         </div>
 
         <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-black/5 p-1 dark:bg-white/10 no-scrollbar">
           {[
-            { id: 'all', label: 'সব' },
+            { id: 'all', label: 'সব (৩৩)' },
+            { id: 'illustrated', label: 'চিত্রিত প্রিমিয়াম (১৫)' },
             { id: 'classic', label: 'ক্লাসিক' },
             { id: 'color', label: 'কালার' },
             { id: 'custom', label: `আমার (${customTemplates.length})` },
@@ -215,7 +220,12 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                     {tpl.nameBn}
                   </h3>
                   <p className="mt-0.5 truncate text-[11px] text-[#8B735E] dark:text-[#A99F95]">
-                    {tpl.collection === 'classic' ? 'ক্লাসিক কালেকশন' : 'কালার কালেকশন'} · {tpl.category}
+                    {tpl.collection === 'illustrated'
+                      ? 'চিত্রিত প্রিমিয়াম'
+                      : tpl.collection === 'classic'
+                        ? 'ক্লাসিক কালেকশন'
+                        : 'কালার কালেকশন'}{' '}
+                    · {tpl.category}
                   </p>
                 </div>
 
@@ -269,9 +279,11 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                   {previewTemplate.nameBn}
                 </h2>
                 <p className="text-xs text-[#8B735E] dark:text-[#A99F95]">
-                  {previewTemplate.collection === 'classic'
-                    ? 'ক্লাসিক কালেকশন'
-                    : 'কালার কালেকশন'}{' '}
+                  {previewTemplate.collection === 'illustrated'
+                    ? 'চিত্রিত প্রিমিয়াম'
+                    : previewTemplate.collection === 'classic'
+                      ? 'ক্লাসিক কালেকশন'
+                      : 'কালার কালেকশন'}{' '}
                   · {previewTemplate.category} · {previewTemplate.nameEn}
                 </p>
               </div>

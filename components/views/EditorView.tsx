@@ -12,6 +12,7 @@ import {
   Download,
   Image as ImageIcon,
   Italic,
+  Layers,
   Maximize2,
   Minimize2,
   Palette,
@@ -34,6 +35,8 @@ import {
 } from '@/data/palettes';
 import { BUILT_IN_STICKERS } from '@/data/stickers';
 import { RenderResult } from '@/editor/canvasRenderer';
+import { ILLUSTRATED_LITERARY_TEMPLATES } from '@/templates/builtInTemplates';
+import { isLiteraryDecoration } from '@/templates/literaryIllustrations';
 import {
   BENGALI_FONTS,
   BrandingPosition,
@@ -41,6 +44,7 @@ import {
   CANVAS_SIZES,
   CanvasSizeId,
   FontFamilyId,
+  LiteraryLayerSettings,
   PostDesignState,
   StickerInstance,
   StoredAsset,
@@ -125,6 +129,30 @@ export const EditorView: React.FC<EditorViewProps> = ({
 
   const updateBranding = (patch: Partial<PostDesignState['branding']>) => {
     onChangeState({ ...state, branding: { ...state.branding, ...patch } }, true);
+  };
+
+  const isLiteraryMode = isLiteraryDecoration(state.decorationType);
+  const resolvedLiteraryLayers: LiteraryLayerSettings = state.literaryLayers ?? {
+    enabled: isLiteraryMode,
+    showBorder: true,
+    showTopBranches: true,
+    showBottomScene: true,
+    showMasthead: true,
+    borderColor: state.decorationColor || '#8B1E24',
+  };
+
+  const updateLiteraryLayers = (patch: Partial<LiteraryLayerSettings>) => {
+    onChangeState(
+      {
+        ...state,
+        literaryLayers: {
+          ...resolvedLiteraryLayers,
+          enabled: true,
+          ...patch,
+        },
+      },
+      true
+    );
   };
 
   const handleMoveSticker = useCallback(
@@ -480,7 +508,7 @@ export const EditorView: React.FC<EditorViewProps> = ({
                     </span>
                   </div>
                   <textarea
-                    rows={6}
+                    rows={isLiteraryMode ? 8 : 6}
                     value={state.text.body}
                     onChange={(e) => updateText({ body: e.target.value })}
                     placeholder="এখানে আপনার কবিতা, উক্তি, ভালোবাসার কথা বা দীর্ঘ জীবনের গল্প লিখুন..."
@@ -875,6 +903,113 @@ export const EditorView: React.FC<EditorViewProps> = ({
             {/* TAB 3: BACKGROUND */}
             {activeTab === 'background' && (
               <div className="space-y-5">
+                {/* Literary Illustrated Layer Controls */}
+                {isLiteraryMode && (
+                  <div className="space-y-3.5 rounded-xl border border-[#8B1E24]/25 bg-[#FAF6F0] p-3.5 dark:border-[#E5989B]/25 dark:bg-[#24201E]">
+                    <div className="flex items-center gap-2">
+                      <Layers className="h-4 w-4 text-[#8B1E24] dark:text-[#E5989B]" />
+                      <span className="text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">
+                        চিত্রিত স্তর ও অলংকরণ (দেখান / লুকান)
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          { key: 'showMasthead', label: 'শীর্ষ শিরোনাম' },
+                          { key: 'showBorder', label: 'সাহিত্যিক বর্ডার' },
+                          { key: 'showTopBranches', label: 'উপরের শাখা ও পাখি' },
+                          { key: 'showBottomScene', label: 'নিচের চিত্রিত দৃশ্য' },
+                        ] as const
+                      ).map((item) => {
+                        const active = resolvedLiteraryLayers[item.key];
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => updateLiteraryLayers({ [item.key]: !active })}
+                            className={`flex min-h-[44px] items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border-[#8B1E24] bg-[#8B1E24] text-white'
+                                : 'border-black/15 bg-white text-[#5C534A] dark:border-white/15 dark:bg-[#1E1C1A] dark:text-[#CFC6BC]'
+                            }`}
+                          >
+                            <span className="truncate">{item.label}</span>
+                            <span className="ml-1 text-[10px] opacity-90">
+                              {active ? 'চালু' : 'বন্ধ'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {resolvedLiteraryLayers.showBorder && (
+                      <div className="flex items-center justify-between border-t border-black/10 pt-2.5 dark:border-white/10">
+                        <span className="text-xs font-semibold text-[#171717] dark:text-[#F5F1EB]">
+                          বর্ডারের রঙ
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {['#8B1E24', '#6F5643', '#4F6143', '#171717'].map((c) => (
+                            <button
+                              key={c}
+                              type="button"
+                              aria-label={`বর্ডারের রঙ ${c}`}
+                              onClick={() => updateLiteraryLayers({ borderColor: c })}
+                              style={{ backgroundColor: c }}
+                              className={`h-7 w-7 rounded-full border-2 ${
+                                resolvedLiteraryLayers.borderColor.toLowerCase() === c.toLowerCase()
+                                  ? 'border-[#8B1E24] ring-2 ring-[#8B1E24]/30'
+                                  : 'border-black/15'
+                              }`}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={resolvedLiteraryLayers.borderColor}
+                            onChange={(e) =>
+                              updateLiteraryLayers({ borderColor: e.target.value })
+                            }
+                            className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="border-t border-black/10 pt-2.5 dark:border-white/10">
+                      <label className="mb-1.5 block text-xs font-semibold text-[#171717] dark:text-[#F5F1EB]">
+                        চিত্রিত দৃশ্য পরিবর্তন করুন (১৫টি দৃশ্য)
+                      </label>
+                      <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        {ILLUSTRATED_LITERARY_TEMPLATES.map((tpl) => {
+                          const active = state.decorationType === tpl.state.decorationType;
+                          return (
+                            <button
+                              key={tpl.id}
+                              type="button"
+                              onClick={() =>
+                                onChangeState(
+                                  {
+                                    ...state,
+                                    decorationType: tpl.state.decorationType,
+                                  },
+                                  true
+                                )
+                              }
+                              className={`min-h-[38px] shrink-0 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap ${
+                                active
+                                  ? 'border-[#8B1E24] bg-[#8B1E24] text-white'
+                                  : 'border-black/10 bg-white text-[#171717] dark:border-white/10 dark:bg-[#1E1C1A] dark:text-[#F5F1EB]'
+                              }`}
+                            >
+                              {tpl.nameBn}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Palette Presets */}
                 <div>
                   <label className="mb-2 block text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">
@@ -1314,6 +1449,11 @@ export const EditorView: React.FC<EditorViewProps> = ({
             {/* TAB 5: BRANDING */}
             {activeTab === 'branding' && (
               <div className="space-y-4">
+                {isLiteraryMode && (
+                  <p className="rounded-xl border border-[#8B1E24]/20 bg-[#FAF6F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#6F5643] dark:border-[#E5989B]/20 dark:bg-[#24201E] dark:text-[#CFC6BC]">
+                    এই চিত্রিত টেমপ্লেটে ব্র্যান্ডের নাম ও ট্যাগলাইন উপরের সাহিত্যিক হেডারে প্রদর্শিত হয়। এটি লুকাতে চাইলে &ldquo;পটভূমি&rdquo; ট্যাব থেকে &ldquo;শীর্ষ শিরোনাম&rdquo; বন্ধ করতে পারেন।
+                  </p>
+                )}
                 <div className="space-y-3 rounded-xl border border-black/10 bg-[#FAF8F5] p-3.5 dark:border-white/10 dark:bg-[#262320]">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">

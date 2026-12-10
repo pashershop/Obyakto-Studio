@@ -40,11 +40,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bn" suppressHydrationWarning>
-      <body
-        className="min-h-screen bg-[#F5F1EB] text-[#171717] dark:bg-[#141312] dark:text-[#F5F1EB] antialiased selection:bg-[#8B1E24]/20 selection:text-[#8B1E24]"
-        suppressHydrationWarning
-      >
+    <html lang="bn">
+      <body className="min-h-screen bg-[#F5F1EB] text-[#171717] dark:bg-[#141312] dark:text-[#F5F1EB] antialiased selection:bg-[#8B1E24]/20 selection:text-[#8B1E24]">
         {children}
       </body>
     </html>

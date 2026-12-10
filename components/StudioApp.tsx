@@ -5,6 +5,7 @@ import {
   DownloadCloud,
   FolderHeart,
   Home,
+  ImagePlus,
   LayoutGrid,
   Plus,
   Settings as SettingsIcon,
@@ -16,14 +17,18 @@ import { DesignsView } from '@/components/views/DesignsView';
 import { EditorView } from '@/components/views/EditorView';
 import { ExportView } from '@/components/views/ExportView';
 import { HomeView } from '@/components/views/HomeView';
+import { ImageOverlayEditorView } from '@/components/views/ImageOverlayEditorView';
+import { MyTemplatesView } from '@/components/views/MyTemplatesView';
 import { SettingsView } from '@/components/views/SettingsView';
 import { TemplatesView } from '@/components/views/TemplatesView';
 import { generateThumbnailDataUrl } from '@/editor/canvasRenderer';
+import { createDefaultImageOverlayState } from '@/editor/imageOverlayHelpers';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import {
   clearAllStudioData,
   clearDraft,
+  deleteAsset,
   deleteCustomTemplate,
   deleteProject,
   getAllAssets,
@@ -131,6 +136,16 @@ export const StudioApp: React.FC = () => {
     return map;
   }, [assets]);
 
+  const templateAssets = useMemo(
+    () => assets.filter((a) => a.kind === 'template' || a.id.startsWith('imgtpl-')),
+    [assets]
+  );
+
+  const reusableImageTemplates = useMemo(
+    () => customTemplates.filter((ct) => !!ct.state.imageOverlay?.enabled),
+    [customTemplates]
+  );
+
   // Initial load from LocalStorage + IndexedDB
   useEffect(() => {
     Promise.all([getAllProjects(), getAllCustomTemplates(), getAllAssets(), loadDraft()])
@@ -168,9 +183,9 @@ export const StudioApp: React.FC = () => {
     }
   }, [settings.theme]);
 
-  // Autosave draft while in editor or export
+  // Autosave draft while in editor, image-editor or export
   useEffect(() => {
-    if (view !== 'editor' && view !== 'export') return;
+    if (view !== 'editor' && view !== 'image-editor' && view !== 'export') return;
     const timer = window.setTimeout(() => {
       saveDraft({
         projectId: activeProjectId,
@@ -233,7 +248,7 @@ export const StudioApp: React.FC = () => {
       setActiveProjectName(name);
       setEditorState(state);
       initHistory(state);
-      setView('editor');
+      setView(state.imageOverlay?.enabled ? 'image-editor' : 'editor');
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     },
     [initHistory]
@@ -280,6 +295,30 @@ export const StudioApp: React.FC = () => {
       openEditorWithState(proj.name, cloneDesignState(proj.state), proj.id);
     },
     [openEditorWithState]
+  );
+
+  const handleEditTemplateAsset = useCallback(
+    (asset: StoredAsset) => {
+      const overlayState = createDefaultImageOverlayState(
+        asset,
+        settings.brandName || 'অব্যক্ত উপাখ্যান'
+      );
+      openEditorWithState(asset.name || 'ছবির ওপর বাংলা পোস্ট', overlayState, null);
+    },
+    [openEditorWithState, settings.brandName]
+  );
+
+  const handleDeleteTemplateAsset = useCallback(
+    async (id: string) => {
+      try {
+        await deleteAsset(id);
+        setAssets((prev) => prev.filter((a) => a.id !== id));
+        showToast('টেমপ্লেট ছবি মুছে ফেলা হয়েছে');
+      } catch {
+        showToast('ছবিটি মুছতে সমস্যা হয়েছে।', true);
+      }
+    },
+    [showToast]
   );
 
   const handleUploadAsset = useCallback(
@@ -453,13 +492,18 @@ export const StudioApp: React.FC = () => {
     }
   }, [showToast]);
 
-  const isMainShell = view === 'home' || view === 'templates' || view === 'designs' || view === 'settings';
+  const isMainShell =
+    view === 'home' ||
+    view === 'templates' ||
+    view === 'my-templates' ||
+    view === 'designs' ||
+    view === 'settings';
 
   return (
     <div className="min-h-screen bg-[#F5F1EB] text-[#171717] dark:bg-[#141312] dark:text-[#F5F1EB]">
       <ServiceWorkerRegistrar />
 
-      {/* Top Navigation Shell (shown on main 4 tabs) */}
+      {/* Top Navigation Shell (shown on main tabs) */}
       {isMainShell && (
         <header className="sticky top-0 z-30 border-b border-black/10 bg-[#F5F1EB]/95 backdrop-blur-md dark:border-white/10 dark:bg-[#141312]/95">
           <div className="mx-auto flex h-[52px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -486,6 +530,7 @@ export const StudioApp: React.FC = () => {
                 [
                   { id: 'home', label: 'হোম' },
                   { id: 'templates', label: 'টেমপ্লেট' },
+                  { id: 'my-templates', label: 'আমার টেমপ্লেট' },
                   { id: 'designs', label: 'আমার ডিজাইন' },
                   { id: 'settings', label: 'সেটিংস' },
                 ] as Array<{ id: AppTab; label: string }>
@@ -542,7 +587,7 @@ export const StudioApp: React.FC = () => {
       )}
 
       {/* Main Content Area */}
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         <motion.main
           key={view}
           initial={{ opacity: 0, y: 4 }}
@@ -583,6 +628,20 @@ export const StudioApp: React.FC = () => {
               onRenameCustomTemplate={handleRenameCustomTemplate}
               previewTemplate={previewTemplate}
               onSetPreviewTemplate={setPreviewTemplate}
+            />
+          )}
+
+          {view === 'my-templates' && (
+            <MyTemplatesView
+              templateAssets={templateAssets}
+              reusableImageTemplates={reusableImageTemplates}
+              assetsMap={assetsMap}
+              onUploadTemplateAsset={handleUploadAsset}
+              onEditTemplateAsset={handleEditTemplateAsset}
+              onDeleteTemplateAsset={handleDeleteTemplateAsset}
+              onUseReusableTemplate={handleUseCustomTemplate}
+              onDeleteReusableTemplate={handleDeleteCustomTemplate}
+              onShowToast={showToast}
             />
           )}
 
@@ -636,6 +695,27 @@ export const StudioApp: React.FC = () => {
             />
           )}
 
+          {view === 'image-editor' && (
+            <ImageOverlayEditorView
+              projectName={activeProjectName}
+              onChangeProjectName={setActiveProjectName}
+              state={editorState}
+              onChangeState={handleEditorChange}
+              canUndo={historyMeta.canUndo}
+              canRedo={historyMeta.canRedo}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              assetsMap={assetsMap}
+              templateAssets={templateAssets}
+              onUploadAsset={handleUploadAsset}
+              onSaveProject={handleSaveCurrentProject}
+              onSaveAsTemplate={handleSaveAsTemplate}
+              onGoExport={() => setView('export')}
+              onBack={() => setView('my-templates')}
+              onShowToast={showToast}
+            />
+          )}
+
           {view === 'export' && (
             <ExportView
               state={editorState}
@@ -645,7 +725,9 @@ export const StudioApp: React.FC = () => {
               onChangeCanvasSize={(canvasSize) =>
                 handleEditorChange({ ...editorState, canvasSize }, true)
               }
-              onBackToEditor={() => setView('editor')}
+              onBackToEditor={() =>
+                setView(editorState.imageOverlay?.enabled ? 'image-editor' : 'editor')
+              }
               onShowToast={showToast}
             />
           )}
@@ -658,11 +740,12 @@ export const StudioApp: React.FC = () => {
           aria-label="প্রধান নেভিগেশন"
           className="fixed bottom-0 left-0 right-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-md pb-safe dark:border-white/10 dark:bg-[#1E1C1A]/95 md:hidden"
         >
-          <div className="grid h-[60px] grid-cols-4 items-center">
+          <div className="grid h-[60px] grid-cols-5 items-center">
             {(
               [
                 { id: 'home', label: 'হোম', icon: Home },
                 { id: 'templates', label: 'টেমপ্লেট', icon: LayoutGrid },
+                { id: 'my-templates', label: 'ছবি পোস্ট', icon: ImagePlus },
                 { id: 'designs', label: 'ডিজাইন', icon: FolderHeart },
                 { id: 'settings', label: 'সেটিংস', icon: SettingsIcon },
               ] as Array<{ id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }>
@@ -674,14 +757,16 @@ export const StudioApp: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setView(tab.id)}
-                  className={`flex h-full flex-col items-center justify-center gap-0.5 transition-colors ${
+                  className={`flex h-full flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
                     active
                       ? 'text-[#8B1E24] dark:text-[#E5989B]'
                       : 'text-[#6D635A] dark:text-[#ACA298]'
                   }`}
                 >
                   <Icon className={`h-5 w-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
-                  <span className="text-[11px] font-semibold tracking-tight">{tab.label}</span>
+                  <span className="truncate max-w-full text-[10px] font-semibold tracking-tight">
+                    {tab.label}
+                  </span>
                 </button>
               );
             })}

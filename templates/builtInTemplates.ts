@@ -11,6 +11,7 @@ function makeState(partial: {
   background: Partial<PostDesignState['background']>;
   branding?: Partial<PostDesignState['branding']>;
   stickers?: PostDesignState['stickers'];
+  literaryLayers?: PostDesignState['literaryLayers'];
 }): PostDesignState {
   return {
     templateId: partial.templateId,
@@ -66,6 +67,7 @@ function makeState(partial: {
       ...partial.branding,
     },
     stickers: partial.stickers || [],
+    ...(partial.literaryLayers ? { literaryLayers: partial.literaryLayers } : {}),
   };
 }
 
@@ -790,6 +792,247 @@ export const BUILT_IN_TEMPLATES: PostTemplate[] = [
     }),
   },
 ];
+
+function makeLiteraryTemplate(config: {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  category: PostTemplate['category'];
+  descriptionBn: string;
+  decorationType: PostDesignState['decorationType'];
+  heading: string;
+  body: string;
+  signature?: string;
+  fontFamily?: PostDesignState['typography']['fontFamily'];
+  isPopular?: boolean;
+}): PostTemplate {
+  return {
+    id: config.id,
+    nameBn: config.nameBn,
+    nameEn: config.nameEn,
+    collection: 'illustrated',
+    category: config.category,
+    descriptionBn: config.descriptionBn,
+    isPopular: config.isPopular,
+    state: makeState({
+      templateId: config.id,
+      decorationType: config.decorationType,
+      decorationColor: '#8B1E24',
+      decorationAccentColor: '#D9783B',
+      canvasSize: 'portrait',
+      text: {
+        heading: config.heading,
+        body: config.body,
+        signature: config.signature || '',
+      },
+      typography: {
+        fontFamily: config.fontFamily || 'Noto Serif Bengali',
+        fontSize: 30,
+        autoFit: true,
+        align: 'center',
+        color: '#171717',
+        accentColor: '#8B1E24',
+        lineHeight: 1.72,
+        paragraphSpacing: 22,
+        verticalAlign: 'center',
+        maxWidthPercent: 80,
+      },
+      background: {
+        mode: 'texture',
+        color: '#F5F1EB',
+        texture: 'cream-paper',
+      },
+      branding: {
+        showBrand: true,
+        showTagline: true,
+        brandName: 'অব্যক্ত উপাখ্যান',
+        tagline: 'মনের কথা, জীবনের গল্প',
+        color: '#8B1E24',
+        position: 'top-center',
+        fontSize: 28,
+        symbol: 'none',
+      },
+      literaryLayers: {
+        enabled: true,
+        showBorder: true,
+        showTopBranches: true,
+        showBottomScene: true,
+        showMasthead: true,
+        borderColor: '#8B1E24',
+      },
+    }),
+  };
+}
+
+export const ILLUSTRATED_LITERARY_TEMPLATES: PostTemplate[] = [
+  makeLiteraryTemplate({
+    id: 'lit-01-nishongo-bikel',
+    nameBn: 'নিঃসঙ্গ বিকেল',
+    nameEn: 'Lonely Sunset',
+    category: 'মন খারাপ',
+    decorationType: 'lit-01-nishongo-bikel',
+    descriptionBn: 'হ্রদের পাড়ে সূর্যাস্তের দিকে তাকিয়ে থাকা একাকী মানুষের জলরঙা সাহিত্যিক পোস্টার।',
+    isPopular: true,
+    heading: 'নিঃসঙ্গ বিকেলের গল্প',
+    body: 'কিছু বিকেল এমন হয়, যখন চারপাশের বাতাসেও নীরবতা কথা বলে।\nহ্রদের জলে সূর্য ডুবে যাওয়ার মতো করেই অনেক না-বলা কথা মনের গভীরে ডুবে থাকে।\nকেউ জানে না, একা বসে থাকা মানুষটির বুকের ভেতর কতশত স্মৃতির ঢেউ আছড়ে পড়ে প্রতিদিন।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-02-shesh-chithi',
+    nameBn: 'শেষ চিঠি',
+    nameEn: 'The Last Letter',
+    category: 'বিচ্ছেদ',
+    decorationType: 'lit-02-shesh-chithi',
+    descriptionBn: 'হাতে লেখা পুরনো চিঠি, গোলাপ, সিলমোহর ও লণ্ঠনের আলোয় আবেগময় ডিজাইন।',
+    isPopular: true,
+    fontFamily: 'Tiro Bangla',
+    heading: 'না-পাঠানো শেষ চিঠি',
+    body: 'খামের ভেতর আজও ভাঁজ করা আছে সেই চিঠি, যা কোনোদিন ডাকবাক্সে ফেলা হয়নি।\nরক্তিম গোলাপের পাপড়ি শুকিয়ে গেছে, কিন্তু কাগজের ভাঁজে তোমার নামের গন্ধ আজও তাজা।\nকখনো কখনো বিদায়ের চেয়ে না-বলা ভালোবাসাই মানুষের জীবনে সবচেয়ে ভারী হয়ে থাকে।',
+    signature: '— তোমার পুরনো ডায়েরি',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-03-brishtibheja-smriti',
+    nameBn: 'বৃষ্টিভেজা স্মৃতি',
+    nameEn: 'Rainy Memories',
+    category: 'মন খারাপ',
+    decorationType: 'lit-03-brishtibheja-smriti',
+    descriptionBn: 'বৃষ্টিভেজা জানালা, দূরের কুয়াশাচ্ছন্ন গাছ ও নিঃসঙ্গ ছায়ামূর্তির স্নিগ্ধ চিত্র।',
+    heading: 'বৃষ্টিভেজা স্মৃতির পাতা',
+    body: 'বাইরে অঝোর বৃষ্টি নামলে ঘরের ভেতর পুরনো স্মৃতিগুলো বড্ড জেদি হয়ে ওঠে।\nজানালার কাঁচে জমে থাকা প্রতিটি জলকণা যেন এক-একটি না-বলা অভিমানের প্রতিচ্ছবি।\nবৃষ্টি থেমে গেলেও ভিজে যাওয়া মনের আকাশ থেকে মেঘ সহজে সরে যেতে চায় না।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-04-chander-opekkha',
+    nameBn: 'চাঁদের অপেক্ষা',
+    nameEn: 'Waiting Under the Moon',
+    category: 'অভিমান',
+    decorationType: 'lit-04-chander-opekkha',
+    descriptionBn: 'জ্যোৎস্না রাতের হ্রদ, উড়ন্ত পাখি ও গাছের নিচে অপেক্ষমাণ মানুষের কাব্যিক দৃশ্য।',
+    fontFamily: 'Tiro Bangla',
+    heading: 'জ্যোৎস্নার নিচে অপেক্ষা',
+    body: 'পূর্ণিমার চাঁদ যখন হ্রদের স্থির জলে নিজের ছায়া দেখে, তখন অপেক্ষাটাও সুন্দর হয়ে ওঠে।\nগাছের ছায়ায় দাঁড়িয়ে থাকা মানুষটি জানে, কিছু মানুষ ফিরে না এলেও তাদের জন্য মন পথ চেয়ে থাকে।\nঅভিমানের আকাশে জমে থাকা শব্দগুলোই একসময় নীরব কবিতায় রূপ নেয়।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-05-ostogami-golpo',
+    nameBn: 'অস্তগামী গল্প',
+    nameEn: 'Sunset River Story',
+    category: 'জীবনের গল্প',
+    decorationType: 'lit-05-ostogami-golpo',
+    descriptionBn: 'অস্তগামী সূর্য, শান্ত নদী আর ছোট্ট নৌকার সিনেম্যাটিক গ্রামীণ আবহ।',
+    isPopular: true,
+    heading: 'অস্তগামী দিনের খাতা',
+    body: 'নদীর বুকে ভেসে যাওয়া ছোট্ট নৌকার মতোই জীবন বয়ে চলে অজানা গন্তব্যের দিকে।\nসারাদিনের ক্লান্তি শেষে গোধূলির কমলা আলো যখন পানিতে মিশে যায়, তখন মনে হয় সব হারানোও বুঝি বৃথা নয়।\nপ্রতিটি সূর্যাস্ত আমাদের শিখিয়ে দিয়ে যায়—শান্ত হতে পারাই সবচেয়ে বড় শক্তি।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-06-oprokashito-odhyay',
+    nameBn: 'অপ্রকাশিত অধ্যায়',
+    nameEn: 'Unpublished Chapter',
+    category: 'কবিতা',
+    decorationType: 'lit-06-oprokashito-odhyay',
+    descriptionBn: 'খোলা পুরনো বই, কলমের পালক ও জলপাই গাছের শাখায় সাজানো সাহিত্যিক পোস্টার।',
+    isPopular: true,
+    fontFamily: 'Noto Serif Bengali',
+    heading: 'বইয়ের অপ্রকাশিত অধ্যায়',
+    body: 'কিছু অধ্যায় কেবল নিজের জন্যই লেখা হয়, কোনো পাঠকের চোখে পড়ার জন্য নয়।\nসাদা পাতার ওপর কালির আঁচড়ে জমে থাকে জীবনের সবচেয়ে গোপন দীর্ঘশ্বাস আর ভালোবাসা।\nবইয়ের মলাট বন্ধ থাকলেও মনের ভেতর সেই পাতাগুলো আজও খোলা পড়ে আছে।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-07-harano-manush',
+    nameBn: 'হারানো মানুষ',
+    nameEn: 'The Lost Traveler',
+    category: 'বিচ্ছেদ',
+    decorationType: 'lit-07-harano-manush',
+    descriptionBn: 'শূন্য গ্রামীণ মেঠোপথে একাকী হেঁটে চলা মানুষের মর্মস্পর্শী চিত্রকল্প।',
+    heading: 'দূর পথের হারানো মানুষ',
+    body: 'একসাথে হাঁটার কথা দিয়ে যারা মাঝপথে হাত ছেড়ে দেয়, তাদের অভাবটা পথের বাঁকে বাঁকে টের পাওয়া যায়।\nশূন্য মেঠোপথে নিজের ছায়াই তখন একমাত্র সঙ্গী হয়ে থাকে বহুদূর অবধি।\nমানুষ চলে গেলে শুধু শূন্যস্থান তৈরি হয় না, পুরো পৃথিবীটাই কেমন যেন নিস্তব্ধ হয়ে যায়।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-08-mayar-shohor',
+    nameBn: 'মায়ার শহর',
+    nameEn: 'City of Illusion',
+    category: 'প্রেম',
+    decorationType: 'lit-08-mayar-shohor',
+    descriptionBn: 'ভিন্টেজ রাস্তার লণ্ঠন, ফুল ও সন্ধ্যার নরম আলোয় আবেগময় শহরের ছবি।',
+    fontFamily: 'Tiro Bangla',
+    heading: 'মায়ার শহরের সন্ধ্যা',
+    body: 'এই ইট-পাথরের শহরের প্রতিটি ল্যাম্পপোস্টের নিচে কারও না কারও স্মৃতি আটকে আছে।\nসন্ধ্যার হলুদ আলো জ্বলে উঠলেই মনে পড়ে যায় তোমার সাথে হাঁটা অলিগলির কথা।\nশহরটা বদলে যায়নি, শুধু আমাদের পাশাপাশি হাঁটার বিকেলগুলো ইতিহাস হয়ে গেছে।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-09-shesh-bikeler-alo',
+    nameBn: 'শেষ বিকেলের আলো',
+    nameEn: 'Last Afternoon Light',
+    category: 'অনুপ্রেরণা',
+    decorationType: 'lit-09-shesh-bikeler-alo',
+    descriptionBn: 'কমলা রঙের সূর্যাস্ত, হ্রদের প্রতিফলন ও দূরের অরণ্যের প্রশান্ত পরিবেশ।',
+    heading: 'শেষ বিকেলের সোনালি আলো',
+    body: 'দিন যতই কঠিন হোক না কেন, শেষ বিকেলের নরম আলো ঠিকই আশার বার্তা বয়ে আনে।\nদূরের পাহাড় আর শান্ত হ্রদের জলে সূর্যের শেষ কিরণ বলে দেয়—নতুন ভোরের আগে বিশ্রাম প্রয়োজন।\nনিজের ওপর বিশ্বাস রাখো, প্রতিটি আঁধারের ওপারেই অপেক্ষা করছে আলোর সকাল।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-10-obhimaner-janala',
+    nameBn: 'অভিমানের জানালা',
+    nameEn: 'Window of Sorrows',
+    category: 'অভিমান',
+    decorationType: 'lit-10-obhimaner-janala',
+    descriptionBn: 'বৃষ্টির রাতে পুরনো কাঠের জানালা ও জ্বলন্ত মোমবাতির নিস্তব্ধ আবহ।',
+    fontFamily: 'Noto Serif Bengali',
+    heading: 'অভিমানের খোলা জানালা',
+    body: 'মোমবাতির কাঁপতে থাকা শিখার মতোই মনের ভেতর কিছু অনুভূতি নিভে যাওয়ার ভয়ে জ্বলে থাকে।\nঅভিমান বড় অদ্ভুত—কাছের মানুষ ছাড়া কারও ওপর তা জন্মায় না, আবার মুখ ফুটে বলাও যায় না।\nরাতের জানালায় তাকিয়ে থাকা চোখগুলোই জানে নীরবে কতটা অপেক্ষা লুকানো থাকে।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-11-smritir-bagan',
+    nameBn: 'স্মৃতির বাগান',
+    nameEn: 'Garden of Memories',
+    category: 'কবিতা',
+    decorationType: 'lit-11-smritir-bagan',
+    descriptionBn: 'ঝরা পাতা, ভিন্টেজ ফুল ও শান্ত বাগানের স্নিগ্ধ প্রাকৃতিক চিত্র।',
+    fontFamily: 'Tiro Bangla',
+    heading: 'স্মৃতির শান্ত বাগান',
+    body: 'ঝরে পড়া প্রতিটি পাতার গায়ে লেখা থাকে একটি করে সুন্দর ঋতুর গল্প।\nস্মৃতির বাগানে কিছু ফুল আজও ফোটে, যাদের সুবাস কেবল মনের চোখেই অনুভব করা যায়।\nসময় অনেক কিছু কেড়ে নিলেও হৃদয়ের কোণে সাজানো সেই বাগান কখনো মলিন হয় না।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-12-opekkhar-prohor',
+    nameBn: 'অপেক্ষার প্রহর',
+    nameEn: 'Hours of Waiting',
+    category: 'মন খারাপ',
+    decorationType: 'lit-12-opekkhar-prohor',
+    descriptionBn: 'বিশাল গাছের নিচে নির্জন বেঞ্চে বসে থাকা মানুষের আবেগঘন দৃশ্য।',
+    heading: 'গাছতলার নির্জন বেঞ্চ',
+    body: 'পাশের খালি জায়গাটা আজও একই রকম আছে, শুধু সেখানে বসার মানুষটি নেই।\nবড় গাছের ছায়ায় বসে থাকা প্রতিটি প্রহরে বাতাস যেন পুরনো কথাই কানে কানে শুনিয়ে যায়।\nকিছু অপেক্ষা কখনো শেষ হয় না—তবুও মানুষ ভালোবেসে সেই বেঞ্চেই ফিরে আসে।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-13-nirob-rat',
+    nameBn: 'নীরব রাত',
+    nameEn: 'Silent Night Sky',
+    category: 'বাস্তবতা',
+    decorationType: 'lit-13-nirob-rat',
+    descriptionBn: 'গাঢ় নীল রাতের আকাশ, বাঁকা চাঁদ, পাখি ও উষ্ণ লণ্ঠনের আলো।',
+    heading: 'নীরব রাতের আত্মকথা',
+    body: 'পৃথিবী যখন ঘুমিয়ে পড়ে, তখন মানুষের আসল ভাবনাগুলো জেগে ওঠে তারা ভরা আকাশের নিচে।\nএকাকী লণ্ঠনের আলোয় বসে মানুষ বুঝতে শেখে—নিজের লড়াইটা শেষ পর্যন্ত নিজেকেই লড়তে হয়।\nরাতের নীরবতাই আমাদের সবচেয়ে সৎ শিক্ষক, যে মুখোশ খুলে আসল সত্যটা দেখিয়ে দেয়।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-14-oshomapto-bhalobasha',
+    nameBn: 'অসমাপ্ত ভালোবাসা',
+    nameEn: 'Unfinished Love',
+    category: 'প্রেম',
+    decorationType: 'lit-14-oshomapto-bhalobasha',
+    descriptionBn: 'দূরে দাঁড়ানো দুটি ছায়ামূর্তি, ঝরে পড়া গোলাপের পাপড়ি ও পুরনো চিঠির গল্প।',
+    isPopular: true,
+    fontFamily: 'Tiro Bangla',
+    heading: 'অসমাপ্ত ভালোবাসার উপাখ্যান',
+    body: 'সব ভালোবাসা এক ছাদের নিচে পরিণতি পায় না—কিছু ভালোবাসা দূর থেকেই সুন্দর হয়ে বেঁচে থাকে।\nদুটি মানুষের মাঝে দূরত্ব বাড়লেও বাতাসে ভেসে থাকা গোলাপের পাপড়ির মতো স্মৃতি ঠিকই ছুঁয়ে যায়।\nঅপূর্ণতার মাঝেই হয়তো লুকিয়ে থাকে পৃথিবীর সবচেয়ে পবিত্র ভালোবাসার নাম।',
+  }),
+  makeLiteraryTemplate({
+    id: 'lit-15-jiboner-golpo',
+    nameBn: 'জীবনের গল্প',
+    nameEn: 'Story of Life',
+    category: 'জীবনের গল্প',
+    decorationType: 'lit-15-jiboner-golpo',
+    descriptionBn: 'গ্রামবাংলার সবুজ প্রান্তর, পুরনো চামড়ার বই ও সূর্যাস্তের চিরায়ত সাহিত্যিক রূপ।',
+    isPopular: true,
+    heading: 'জীবনের চিরায়ত গল্প',
+    body: 'জীবনটা একটি পুরনো বইয়ের মতো—যার কিছু পাতা আনন্দের রোদে ঝলমলে, আবার কিছু পাতা চোখের জলে ভেজা।\nসবুজ প্রান্তরের শেষে সূর্য যেমন প্রতিদিন নতুন আশার কথা বলে, জীবনও তেমনি বারবার ঘুরে দাঁড়াতে শেখায়।\nপ্রতিটি অভিজ্ঞতা বুকে নিয়েই লেখা হয় আমাদের নিজস্ব অব্যক্ত উপাখ্যান।',
+    signature: '— অব্যক্ত উপাখ্যান',
+  }),
+];
+
+BUILT_IN_TEMPLATES.push(...ILLUSTRATED_LITERARY_TEMPLATES);
 
 export function getTemplateById(id: string): PostTemplate | undefined {
   return BUILT_IN_TEMPLATES.find((t) => t.id === id);

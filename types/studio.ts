@@ -34,6 +34,7 @@ export const CANVAS_SIZES: Record<CanvasSizeId, CanvasSizeSpec> = {
 
 export type TemplateCategory =
   | 'সব'
+  | 'চিত্রিত প্রিমিয়াম'
   | 'মন খারাপ'
   | 'প্রেম'
   | 'বিচ্ছেদ'
@@ -46,6 +47,7 @@ export type TemplateCategory =
 
 export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   'সব',
+  'চিত্রিত প্রিমিয়াম',
   'মন খারাপ',
   'প্রেম',
   'বিচ্ছেদ',
@@ -57,7 +59,7 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   'সাধারণ লেখা',
 ];
 
-export type TemplateCollection = 'classic' | 'color';
+export type TemplateCollection = 'classic' | 'color' | 'illustrated';
 
 export type FontFamilyId =
   | 'Noto Sans Bengali'
@@ -132,7 +134,31 @@ export type TemplateDecorationType =
   | 'night-sky-crescent'
   | 'floral-vine-frame'
   | 'life-story-split'
-  | 'swiss-monochrome-grid';
+  | 'swiss-monochrome-grid'
+  | 'lit-01-nishongo-bikel'
+  | 'lit-02-shesh-chithi'
+  | 'lit-03-brishtibheja-smriti'
+  | 'lit-04-chander-opekkha'
+  | 'lit-05-ostogami-golpo'
+  | 'lit-06-oprokashito-odhyay'
+  | 'lit-07-harano-manush'
+  | 'lit-08-mayar-shohor'
+  | 'lit-09-shesh-bikeler-alo'
+  | 'lit-10-obhimaner-janala'
+  | 'lit-11-smritir-bagan'
+  | 'lit-12-opekkhar-prohor'
+  | 'lit-13-nirob-rat'
+  | 'lit-14-oshomapto-bhalobasha'
+  | 'lit-15-jiboner-golpo';
+
+export interface LiteraryLayerSettings {
+  enabled: boolean;
+  showBorder: boolean;
+  showTopBranches: boolean;
+  showBottomScene: boolean;
+  showMasthead: boolean;
+  borderColor: string;
+}
 
 export interface StickerInstance {
   id: string;
@@ -195,6 +221,66 @@ export interface PostBrandingSettings {
   symbol: BrandingSymbol;
 }
 
+export type TextLayerRole = 'heading' | 'body' | 'subtitle' | 'signature' | 'footer';
+export type BackgroundFitMode = 'fit' | 'fill' | 'original';
+
+export interface ImageBackgroundTransform {
+  fitMode: BackgroundFitMode;
+  zoom: number; // 0.5..2.5
+  offsetX: number; // -50..50 %
+  offsetY: number; // -50..50 %
+  locked: boolean; // true by default
+  visible: boolean;
+}
+
+export interface TextOverlayLayer {
+  id: string;
+  role: TextLayerRole;
+  nameBn: string;
+  text: string;
+  x: number; // center X % (0..100)
+  y: number; // center Y % (0..100)
+  widthPct: number; // box width % (20..94)
+  heightPct: number; // box height % (8..85)
+  rotation: number; // -180..180 degrees
+  visible: boolean;
+  locked: boolean;
+
+  fontFamily: FontFamilyId;
+  fontSize: number; // 14..120 in 1080px reference coordinate space
+  fontWeight: '400' | '500' | '600' | '700';
+  italic: boolean;
+  color: string;
+  align: TextAlignment;
+  lineHeight: number; // 1.1..2.6
+  letterSpacing: number; // 0..10 px
+  opacity: number; // 0.1..1
+
+  hasBackground: boolean;
+  backgroundColor: string;
+  backgroundOpacity: number; // 0.05..1
+  backgroundPadding: number; // 8..40 px
+  backgroundRadius: number; // 0..36 px
+
+  hasOutline: boolean;
+  outlineColor: string;
+  outlineWidth: number; // 1..12 px
+
+  hasShadow: boolean;
+  shadowColor: string;
+  shadowBlur: number; // 0..30 px
+  shadowOffsetX: number; // -16..16 px
+  shadowOffsetY: number; // -16..16 px
+}
+
+export interface ImageOverlayConfig {
+  enabled: boolean;
+  bgTransform: ImageBackgroundTransform;
+  layers: TextOverlayLayer[];
+  decorationsVisible: boolean;
+  decorationsLocked: boolean;
+}
+
 export interface PostDesignState {
   templateId: string;
   decorationType: TemplateDecorationType;
@@ -206,6 +292,8 @@ export interface PostDesignState {
   background: PostBackgroundSettings;
   branding: PostBrandingSettings;
   stickers: StickerInstance[];
+  literaryLayers?: LiteraryLayerSettings;
+  imageOverlay?: ImageOverlayConfig;
 }
 
 export interface PostTemplate {
@@ -244,6 +332,8 @@ export interface StoredAsset {
   dataUrl: string;
   width?: number;
   height?: number;
+  fileSize?: number;
+  kind?: 'template' | 'background' | 'sticker';
   createdAt: number;
 }
 
@@ -259,5 +349,5 @@ export interface AppSettings {
   exportCounter: number;
 }
 
-export type AppTab = 'home' | 'templates' | 'designs' | 'settings';
-export type AppView = AppTab | 'editor' | 'export';
+export type AppTab = 'home' | 'templates' | 'my-templates' | 'designs' | 'settings';
+export type AppView = AppTab | 'editor' | 'image-editor' | 'export';

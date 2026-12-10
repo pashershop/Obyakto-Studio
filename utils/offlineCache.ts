@@ -1,4 +1,4 @@
-export const OFFLINE_CACHE_NAME = 'obyakto-studio-v2';
+export const OFFLINE_CACHE_NAME = 'obyakto-studio-v3';
 
 export interface OfflineAuditStatus {
   swSupported: boolean;

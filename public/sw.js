@@ -1,4 +1,4 @@
-const CACHE_NAME = 'obyakto-studio-v2';
+const CACHE_NAME = 'obyakto-studio-v3';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -145,6 +145,25 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/manifest.webmanifest';
 
   if (isStaticAsset) {
+    // Next.js dev mode attaches ?v= timestamps; prefer network when online so dev HTML & JS stay synced
+    if (url.searchParams.has('v')) {
+      event.respondWith(
+        caches.open(CACHE_NAME).then(async (cache) => {
+          try {
+            const res = await fetch(request);
+            if (res && res.ok) {
+              cache.put(request, res.clone());
+            }
+            return res;
+          } catch {
+            const cached = await cache.match(request);
+            return cached || Response.error();
+          }
+        })
+      );
+      return;
+    }
+
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);

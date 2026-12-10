@@ -2,7 +2,9 @@ import { FontFamilyId } from '@/types/studio';
 
 let fontsLoadedPromise: Promise<boolean> | null = null;
 
-export async function ensureBengaliFontsLoaded(preferredFont?: FontFamilyId): Promise<boolean> {
+export async function ensureBengaliFontsLoaded(
+  preferredFonts?: FontFamilyId | FontFamilyId[]
+): Promise<boolean> {
   if (typeof document === 'undefined' || !('fonts' in document)) return true;
 
   try {
@@ -10,8 +12,11 @@ export async function ensureBengaliFontsLoaded(preferredFont?: FontFamilyId): Pr
       fontsLoadedPromise = (async () => {
         const loads: Promise<unknown>[] = [
           document.fonts.load('400 32px "Noto Sans Bengali"'),
+          document.fonts.load('500 32px "Noto Sans Bengali"'),
+          document.fonts.load('600 32px "Noto Sans Bengali"'),
           document.fonts.load('700 32px "Noto Sans Bengali"'),
           document.fonts.load('400 32px "Noto Serif Bengali"'),
+          document.fonts.load('600 32px "Noto Serif Bengali"'),
           document.fonts.load('700 32px "Noto Serif Bengali"'),
           document.fonts.load('400 32px "Hind Siliguri"'),
           document.fonts.load('700 32px "Hind Siliguri"'),
@@ -26,11 +31,18 @@ export async function ensureBengaliFontsLoaded(preferredFont?: FontFamilyId): Pr
 
     await fontsLoadedPromise;
 
-    if (preferredFont) {
-      await Promise.allSettled([
-        document.fonts.load(`400 40px "${preferredFont}"`),
-        document.fonts.load(`700 40px "${preferredFont}"`),
-      ]);
+    if (preferredFonts) {
+      const list = Array.isArray(preferredFonts) ? preferredFonts : [preferredFonts];
+      const unique = Array.from(new Set(list));
+      const extra: Promise<unknown>[] = [];
+      for (const f of unique) {
+        extra.push(
+          document.fonts.load(`400 40px "${f}"`),
+          document.fonts.load(`600 40px "${f}"`),
+          document.fonts.load(`700 40px "${f}"`)
+        );
+      }
+      await Promise.allSettled(extra);
     }
     return true;
   } catch {

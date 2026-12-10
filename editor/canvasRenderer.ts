@@ -1,11 +1,22 @@
 import { getStickerById } from '@/data/stickers';
+import {
+  drawLiteraryBorder,
+  drawLiteraryBottomScene,
+  drawLiteraryMasthead,
+  drawLiteraryTopBranches,
+  getLiteraryZoneMetrics,
+  isLiteraryDecoration,
+} from '@/templates/literaryIllustrations';
 import { drawTemplateDecoration } from '@/templates/templateDecorations';
 import {
   BackgroundTexture,
   CANVAS_SIZES,
   ExportFormat,
+  FontFamilyId,
+  ImageBackgroundTransform,
   PostDesignState,
   StoredAsset,
+  TextOverlayLayer,
 } from '@/types/studio';
 import { ensureBengaliFontsLoaded } from '@/utils/fontLoader';
 import { loadImageElement } from '@/utils/imageHelpers';
@@ -204,6 +215,170 @@ function getBrandingSymbolText(symbol: PostDesignState['branding']['symbol']): s
   }
 }
 
+function drawImageOverlayBackground(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  img: HTMLImageElement,
+  transform: ImageBackgroundTransform,
+  imageOpacity: number
+): void {
+  if (!transform.visible) return;
+  const imgW = img.naturalWidth || img.width || w;
+  const imgH = img.naturalHeight || img.height || h;
+  const imgRatio = imgW / Math.max(1, imgH);
+  const canvasRatio = w / Math.max(1, h);
+
+  let baseW = w;
+  let baseH = h;
+
+  if (transform.fitMode === 'fit') {
+    if (imgRatio > canvasRatio) {
+      baseW = w;
+      baseH = w / imgRatio;
+    } else {
+      baseH = h;
+      baseW = h * imgRatio;
+    }
+  } else if (transform.fitMode === 'fill') {
+    if (imgRatio > canvasRatio) {
+      baseH = h;
+      baseW = h * imgRatio;
+    } else {
+      baseW = w;
+      baseH = w / imgRatio;
+    }
+  } else {
+    // 'original': preserve natural aspect ratio relative to 1080px target canvas width
+    const s = w / 1080;
+    baseW = imgW * s;
+    baseH = imgH * s;
+    // If huge photo exceeds canvas significantly, cap initial 1x scale gently without distortion
+    if (imgW > 1080) {
+      const capScale = 1080 / imgW;
+      baseW = imgW * capScale * s;
+      baseH = imgH * capScale * s;
+    }
+  }
+
+  const zoom = Math.max(0.25, Math.min(3, transform.zoom || 1));
+  const drawW = baseW * zoom;
+  const drawH = baseH * zoom;
+  const cx = w / 2 + ((transform.offsetX || 0) / 100) * w;
+  const cy = h / 2 + ((transform.offsetY || 0) / 100) * h;
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0.05, Math.min(1, imageOpacity));
+  ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+  ctx.restore();
+}
+
+function drawTextOverlayLayer(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  layer: TextOverlayLayer,
+  s: number
+): void {
+  if (!layer.visible || !layer.text.trim()) return;
+
+  const cx = (layer.x / 100) * w;
+  const cy = (layer.y / 100) * h;
+  const boxW = Math.max(120 * s, (layer.widthPct / 100) * w);
+  const minBoxH = Math.max(44 * s, (layer.heightPct / 100) * h);
+  const padX = layer.hasBackground ? layer.backgroundPadding * s : 8 * s;
+  const padY = layer.hasBackground ? layer.backgroundPadding * 0.72 * s : 4 * s;
+  const maxTextWidth = Math.max(60 * s, boxW - padX * 2);
+
+  const fontPx = Math.max(12, layer.fontSize) * s;
+  const lineStep = fontPx * Math.max(1.05, layer.lineHeight);
+  const fontStyle = layer.italic ? 'italic' : 'normal';
+  const fontCSS = `"${layer.fontFamily}", "Noto Sans Bengali", "Hind Siliguri", sans-serif`;
+  const fontStr = `${fontStyle} ${layer.fontWeight} ${fontPx}px ${fontCSS}`;
+
+  const ctxWithSpacing = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
+  if ('letterSpacing' in ctxWithSpacing) {
+    ctxWithSpacing.letterSpacing = layer.letterSpacing > 0 ? `${layer.letterSpacing * s}px` : '0px';
+  }
+
+  const lines = wrapTextParagraphs(ctx, layer.text, maxTextWidth, fontStr);
+  let totalTextH = 0;
+  for (const line of lines) {
+    totalTextH += line.isSpacer ? lineStep * 0.55 : lineStep;
+  }
+
+  const boxH = Math.max(minBoxH, totalTextH + padY * 2);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (layer.rotation) {
+    ctx.rotate((layer.rotation * Math.PI) / 180);
+  }
+  ctx.globalAlpha = Math.max(0.05, Math.min(1, layer.opacity));
+
+  // Optional background box behind text
+  if (layer.hasBackground) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.02, Math.min(1, layer.opacity * layer.backgroundOpacity));
+    ctx.fillStyle = layer.backgroundColor || '#F5F1EB';
+    ctx.beginPath();
+    ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, Math.max(0, layer.backgroundRadius) * s);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Render text block vertically centered inside box
+  ctx.font = fontStr;
+  ctx.textAlign = layer.align;
+  ctx.textBaseline = 'top';
+
+  const anchorX =
+    layer.align === 'left'
+      ? -boxW / 2 + padX
+      : layer.align === 'right'
+        ? boxW / 2 - padX
+        : 0;
+  let cursorY = -totalTextH / 2;
+
+  for (const line of lines) {
+    if (line.isSpacer) {
+      cursorY += lineStep * 0.55;
+      continue;
+    }
+
+    if (layer.hasOutline && layer.outlineWidth > 0) {
+      ctx.save();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = layer.outlineColor || '#FFFFFF';
+      ctx.lineWidth = layer.outlineWidth * s;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeText(line.text, anchorX, cursorY);
+      ctx.restore();
+    }
+
+    ctx.save();
+    if (layer.hasShadow) {
+      ctx.shadowColor = layer.shadowColor || 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = Math.max(0, layer.shadowBlur) * s;
+      ctx.shadowOffsetX = layer.shadowOffsetX * s;
+      ctx.shadowOffsetY = layer.shadowOffsetY * s;
+    }
+    ctx.fillStyle = layer.color || '#171717';
+    ctx.fillText(line.text, anchorX, cursorY);
+    ctx.restore();
+
+    cursorY += lineStep;
+  }
+
+  ctx.restore();
+
+  if ('letterSpacing' in ctxWithSpacing) {
+    ctxWithSpacing.letterSpacing = '0px';
+  }
+}
+
 export async function renderPostToCanvas(
   canvas: HTMLCanvasElement,
   state: PostDesignState,
@@ -226,7 +401,10 @@ export async function renderPostToCanvas(
     };
   }
 
-  await ensureBengaliFontsLoaded(state.typography.fontFamily);
+  const overlayFonts: FontFamilyId[] = state.imageOverlay?.enabled
+    ? state.imageOverlay.layers.map((l) => l.fontFamily)
+    : [];
+  await ensureBengaliFontsLoaded([state.typography.fontFamily, ...overlayFonts]);
 
   let missingAssetWarning = false;
 
@@ -244,25 +422,36 @@ export async function renderPostToCanvas(
     const { img, missing } = await getDecodedAssetImage(state.background.imageAssetId, assetsMap);
     if (missing) missingAssetWarning = true;
     if (img) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0.05, Math.min(1, state.background.imageOpacity));
-      const imgRatio = img.width / img.height;
-      const canvasRatio = w / h;
-      let drawW = w;
-      let drawH = h;
-      let drawX = 0;
-      let drawY = 0;
-      if (imgRatio > canvasRatio) {
-        drawH = h;
-        drawW = h * imgRatio;
-        drawX = (w - drawW) / 2;
+      if (state.imageOverlay?.enabled) {
+        drawImageOverlayBackground(
+          ctx,
+          w,
+          h,
+          img,
+          state.imageOverlay.bgTransform,
+          state.background.imageOpacity
+        );
       } else {
-        drawW = w;
-        drawH = w / imgRatio;
-        drawY = (h - drawH) / 2;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.05, Math.min(1, state.background.imageOpacity));
+        const imgRatio = img.width / img.height;
+        const canvasRatio = w / h;
+        let drawW = w;
+        let drawH = h;
+        let drawX = 0;
+        let drawY = 0;
+        if (imgRatio > canvasRatio) {
+          drawH = h;
+          drawW = h * imgRatio;
+          drawX = (w - drawW) / 2;
+        } else {
+          drawW = w;
+          drawH = w / imgRatio;
+          drawY = (h - drawH) / 2;
+        }
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        ctx.restore();
       }
-      ctx.drawImage(img, drawX, drawY, drawW, drawH);
-      ctx.restore();
     }
   }
 
@@ -274,18 +463,68 @@ export async function renderPostToCanvas(
     ctx.restore();
   }
 
-  // 4. Template architectural decoration
-  drawTemplateDecoration(
-    ctx,
-    w,
-    h,
-    state.decorationType,
-    state.decorationColor,
-    state.decorationAccentColor
-  );
+  const isImageOverlayMode = !!state.imageOverlay?.enabled;
+
+  // 4. Template architectural decoration OR 6-Layer Literary Illustrated Composition
+  const isLiterary =
+    isLiteraryDecoration(state.decorationType) && (state.literaryLayers?.enabled ?? true);
+  const literaryLayers = state.literaryLayers ?? {
+    enabled: isLiterary,
+    showBorder: true,
+    showTopBranches: true,
+    showBottomScene: true,
+    showMasthead: true,
+    borderColor: state.decorationColor || '#8B1E24',
+  };
+  const literaryMetrics = isLiterary ? getLiteraryZoneMetrics(w, h, literaryLayers) : null;
+
+  if (!isImageOverlayMode) {
+    if (isLiterary && literaryMetrics) {
+      if (literaryLayers.showBottomScene) {
+        drawLiteraryBottomScene(
+          ctx,
+          literaryMetrics,
+          state.decorationType,
+          state.background.color || '#F5F1EB'
+        );
+      }
+      if (literaryLayers.showTopBranches) {
+        drawLiteraryTopBranches(ctx, w, h);
+      }
+      if (literaryLayers.showBorder) {
+        drawLiteraryBorder(
+          ctx,
+          w,
+          h,
+          literaryLayers.borderColor || state.decorationColor || '#8B1E24'
+        );
+      }
+      if (literaryLayers.showMasthead) {
+        drawLiteraryMasthead(
+          ctx,
+          w,
+          state.branding,
+          state.typography.fontFamily,
+          state.typography.accentColor || '#8B1E24'
+        );
+      }
+    } else {
+      drawTemplateDecoration(
+        ctx,
+        w,
+        h,
+        state.decorationType,
+        state.decorationColor,
+        state.decorationAccentColor
+      );
+    }
+  }
 
   // 5. User Stickers (behind text or floating layer)
-  for (const st of state.stickers) {
+  const shouldDrawStickers = isImageOverlayMode
+    ? state.imageOverlay?.decorationsVisible !== false
+    : true;
+  for (const st of shouldDrawStickers ? state.stickers : []) {
     const cx = (st.x / 100) * w;
     const cy = (st.y / 100) * h;
     const targetPx = st.size * s;
@@ -331,6 +570,18 @@ export async function renderPostToCanvas(
     ctx.restore();
   }
 
+  // 5b. Multi-Layer Image Overlay Mode Text Rendering
+  if (isImageOverlayMode && state.imageOverlay) {
+    for (const layer of state.imageOverlay.layers) {
+      drawTextOverlayLayer(ctx, w, h, layer, s);
+    }
+    return {
+      effectiveFontSize: state.typography.fontSize,
+      wasAutoFitted: false,
+      missingAssetWarning,
+    };
+  }
+
   // 6. Typography Layout & Auto-Fit Computation
   const typo = state.typography;
   const maxWidthPx = Math.min(w - 136 * s, Math.max(420 * s, (typo.maxWidthPercent / 100) * w));
@@ -342,9 +593,9 @@ export async function renderPostToCanvas(
       : 108 * s;
 
   const extraTopForSplit = state.decorationType === 'life-story-split' ? h * 0.25 + 32 * s : 0;
-  const safeTop = Math.max(topBrandClearance, extraTopForSplit);
-  const safeBottom = h - bottomBrandClearance;
-  const availableHeight = Math.max(240 * s, safeBottom - safeTop);
+  const safeTop = literaryMetrics ? literaryMetrics.safeTop : Math.max(topBrandClearance, extraTopForSplit);
+  const safeBottom = literaryMetrics ? literaryMetrics.safeBottom : h - bottomBrandClearance;
+  const availableHeight = Math.max(220 * s, safeBottom - safeTop);
 
   // Set letter spacing safely if supported and non-zero
   const ctxWithSpacing = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
@@ -463,9 +714,10 @@ export async function renderPostToCanvas(
   let layout = measureAtSize(chosenBaseSize);
   let wasAutoFitted = false;
 
+  const minAutoFitSize = isLiterary ? 14 : 18;
   if (typo.autoFit) {
-    while (layout.totalHeight > availableHeight && chosenBaseSize > 18) {
-      chosenBaseSize = Math.max(18, chosenBaseSize - 2);
+    while (layout.totalHeight > availableHeight && chosenBaseSize > minAutoFitSize) {
+      chosenBaseSize = Math.max(minAutoFitSize, chosenBaseSize - 2);
       layout = measureAtSize(chosenBaseSize);
       wasAutoFitted = true;
     }
@@ -510,7 +762,7 @@ export async function renderPostToCanvas(
         cursorY += pGap * 0.95;
         continue;
       }
-      if (cursorY + fontPx > safeBottom + 16 * s) break; // safety guard
+      if (cursorY + fontPx > safeBottom + (isLiterary ? 0 : 16 * s)) break; // safety guard
 
       if (drawHighlight && line.text.trim()) {
         const metrics = ctx.measureText(line.text);
@@ -602,8 +854,10 @@ export async function renderPostToCanvas(
     );
   }
 
-  // 7. Brand Footer (always within safe margin)
-  if (state.branding.showBrand || state.branding.showTagline) {
+  // 7. Brand Footer (skip when literary masthead or bottom scenery owns the top/bottom zones)
+  const suppressBottomBranding =
+    isLiterary && (literaryLayers.showMasthead || literaryLayers.showBottomScene);
+  if (!suppressBottomBranding && (state.branding.showBrand || state.branding.showTagline)) {
     if ('letterSpacing' in ctxWithSpacing) {
       ctxWithSpacing.letterSpacing = '0px';
     }

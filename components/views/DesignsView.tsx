@@ -13,6 +13,7 @@ import {
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PostCanvasPreview } from '@/components/PostCanvasPreview';
 import { CANVAS_SIZES, CustomTemplate, SavedProject, StoredAsset } from '@/types/studio';
+import { formatFullDateBn } from '@/utils/dateFormat';
 
 interface DesignsViewProps {
   projects: SavedProject[];
@@ -26,20 +27,6 @@ interface DesignsViewProps {
   onExportProject: (project: SavedProject) => void;
   onUseCustomTemplate: (tpl: CustomTemplate) => void;
   onDeleteCustomTemplate: (id: string) => void;
-}
-
-function formatFullDateBn(ts: number): string {
-  try {
-    return new Intl.DateTimeFormat('bn-BD', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(ts));
-  } catch {
-    return '';
-  }
 }
 
 export const DesignsView: React.FC<DesignsViewProps> = ({
@@ -161,7 +148,12 @@ export const DesignsView: React.FC<DesignsViewProps> = ({
                             {sizeSpec.labelBn} ({sizeSpec.ratioLabel}) · {formatFullDateBn(proj.updatedAt)}
                           </p>
                           <p className="mt-1.5 line-clamp-2 text-xs text-[#5C534A] dark:text-[#CFC6BC]">
-                            {proj.state.text.body || proj.state.text.heading || 'খালি লেখা'}
+                            {proj.state.imageOverlay?.enabled
+                              ? proj.state.imageOverlay.layers
+                                  .map((l) => l.text.trim())
+                                  .filter(Boolean)
+                                  .join(' · ') || 'ছবির ওপর লেখা'
+                              : proj.state.text.body || proj.state.text.heading || 'খালি লেখা'}
                           </p>
                         </div>
                       </div>

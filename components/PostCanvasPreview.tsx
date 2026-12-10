@@ -96,6 +96,20 @@ export const PostCanvasPreview: React.FC<PostCanvasPreviewProps> = ({
     setIsDragging(false);
   };
 
+  const containerClass = `relative block w-full overflow-hidden select-none bg-[#F5F1EB] ${className}`;
+
+  if (!interactive) {
+    return (
+      <span ref={containerRef as React.RefObject<HTMLSpanElement>} style={{ aspectRatio: aspectStyle }} className={containerClass}>
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full object-contain"
+          aria-label="পোস্ট প্রিভিউ ক্যানভাস"
+        />
+      </span>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
@@ -106,7 +120,7 @@ export const PostCanvasPreview: React.FC<PostCanvasPreviewProps> = ({
       onClick={() => {
         if (interactive && !isDragging) onSelectSticker?.(null);
       }}
-      className={`relative w-full overflow-hidden select-none bg-[#F5F1EB] ${className}`}
+      className={containerClass}
     >
       <canvas
         ref={canvasRef}
@@ -114,36 +128,35 @@ export const PostCanvasPreview: React.FC<PostCanvasPreviewProps> = ({
         aria-label="পোস্ট প্রিভিউ ক্যানভাস"
       />
 
-      {interactive &&
-        state.stickers.map((st) => {
-          const isSelected = st.id === selectedStickerId;
-          const pctSize = Math.max(8, (st.size / 1080) * 100);
-          return (
-            <button
-              key={st.id}
-              type="button"
-              onPointerDown={(e) => handlePointerDownSticker(e, st.id, st.x, st.y)}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectSticker?.(st.id);
-              }}
-              aria-label={`${st.label} স্টিকার সরান`}
-              style={{
-                left: `${st.x}%`,
-                top: `${st.y}%`,
-                width: `${pctSize}%`,
-                height: `${pctSize * (spec.width / spec.height)}%`,
-                transform: 'translate(-50%, -50%)',
-                touchAction: 'none',
-              }}
-              className={`absolute rounded-lg transition-shadow ${
-                isSelected
-                  ? 'ring-2 ring-[#8B1E24] ring-offset-1 bg-[#8B1E24]/10 cursor-grab active:cursor-grabbing'
-                  : 'hover:ring-1 hover:ring-black/30 cursor-pointer'
-              }`}
-            />
-          );
-        })}
+      {state.stickers.map((st) => {
+        const isSelected = st.id === selectedStickerId;
+        const pctSize = Math.max(8, (st.size / 1080) * 100);
+        return (
+          <button
+            key={st.id}
+            type="button"
+            onPointerDown={(e) => handlePointerDownSticker(e, st.id, st.x, st.y)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectSticker?.(st.id);
+            }}
+            aria-label={`${st.label} স্টিকার সরান`}
+            style={{
+              left: `${st.x}%`,
+              top: `${st.y}%`,
+              width: `${pctSize}%`,
+              height: `${pctSize * (spec.width / spec.height)}%`,
+              transform: 'translate(-50%, -50%)',
+              touchAction: 'none',
+            }}
+            className={`absolute rounded-lg transition-shadow ${
+              isSelected
+                ? 'ring-2 ring-[#8B1E24] ring-offset-1 bg-[#8B1E24]/10 cursor-grab active:cursor-grabbing'
+                : 'hover:ring-1 hover:ring-black/30 cursor-pointer'
+            }`}
+          />
+        );
+      })}
     </div>
   );
 };

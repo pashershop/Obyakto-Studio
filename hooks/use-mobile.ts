@@ -1,21 +1,24 @@
-import { useSyncExternalStore } from 'react';
+'use client';
+
+import { useEffect, useState } from 'react';
 
 const MOBILE_BREAKPOINT = 768;
 
-function subscribe(callback: () => void) {
-  const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-  mql.addEventListener('change', callback);
-  return () => mql.removeEventListener('change', callback);
-}
+export function useIsMobile(): boolean {
+  const [isMobile, setIsMobile] = useState(false);
 
-function getSnapshot() {
-  return window.innerWidth < MOBILE_BREAKPOINT;
-}
+  useEffect(() => {
+    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+    const update = () => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
 
-function getServerSnapshot() {
-  return false;
-}
+    const rafId = window.requestAnimationFrame(update);
+    mql.addEventListener('change', update);
 
-export function useIsMobile() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      mql.removeEventListener('change', update);
+    };
+  }, []);
+
+  return isMobile;
 }

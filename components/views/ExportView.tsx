@@ -121,7 +121,10 @@ export const ExportView: React.FC<ExportViewProps> = ({
       try {
         await navigator.share({
           files: [file],
-          title: state.text.heading || 'অব্যক্ত উপাখ্যান',
+          title:
+            state.text.heading ||
+            state.imageOverlay?.layers?.[0]?.text?.slice(0, 60) ||
+            'অব্যক্ত উপাখ্যান',
           text: state.branding.brandName || 'অব্যক্ত উপাখ্যান',
         });
         onShowToast('শেয়ার সম্পন্ন হয়েছে');
@@ -224,10 +227,10 @@ export const ExportView: React.FC<ExportViewProps> = ({
                         : 'border-black/15 bg-[#FAF8F5] text-[#171717] dark:border-white/15 dark:bg-[#262320] dark:text-[#F5F1EB]'
                     }`}
                   >
-                    <p className="text-xs font-bold">{spec.ratioLabel}</p>
-                    <p className="mt-0.5 text-[10px] opacity-80 tabular-nums">
+                    <span className="block text-xs font-bold">{spec.ratioLabel}</span>
+                    <span className="mt-0.5 block text-[10px] opacity-80 tabular-nums">
                       {spec.width}×{spec.height}
-                    </p>
+                    </span>
                   </button>
                 );
               })}

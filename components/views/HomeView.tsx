@@ -6,13 +6,17 @@ import {
   BookOpen,
   Clock,
   FolderHeart,
+  ImagePlus,
   Layers,
   PenLine,
   Plus,
   Sparkles,
 } from 'lucide-react';
 import { PostCanvasPreview } from '@/components/PostCanvasPreview';
-import { BUILT_IN_TEMPLATES } from '@/templates/builtInTemplates';
+import {
+  BUILT_IN_TEMPLATES,
+  ILLUSTRATED_LITERARY_TEMPLATES,
+} from '@/templates/builtInTemplates';
 import {
   PostDesignState,
   PostTemplate,
@@ -21,6 +25,7 @@ import {
   TEMPLATE_CATEGORIES,
   TemplateCategory,
 } from '@/types/studio';
+import { formatShortDateBn } from '@/utils/dateFormat';
 
 interface HomeViewProps {
   projects: SavedProject[];
@@ -32,7 +37,7 @@ interface HomeViewProps {
   onQuickUseTemplate: (template: PostTemplate, canvasSize?: 'square' | 'portrait' | 'story') => void;
   onOpenCategory: (category: TemplateCategory) => void;
   onEditProject: (project: SavedProject) => void;
-  onOpenTab: (tab: 'templates' | 'designs') => void;
+  onOpenTab: (tab: 'templates' | 'my-templates' | 'designs') => void;
 }
 
 const QUICK_CREATE_OPTIONS: Array<{
@@ -100,17 +105,6 @@ const QUICK_CREATE_OPTIONS: Array<{
   },
 ];
 
-function formatDateBn(ts: number): string {
-  try {
-    return new Intl.DateTimeFormat('bn-BD', {
-      day: 'numeric',
-      month: 'short',
-    }).format(new Date(ts));
-  } catch {
-    return '';
-  }
-}
-
 export const HomeView: React.FC<HomeViewProps> = ({
   projects,
   assetsMap,
@@ -124,6 +118,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenTab,
 }) => {
   const popularTemplates = BUILT_IN_TEMPLATES.filter((t) => t.isPopular).slice(0, 6);
+  const featuredIllustrated = ILLUSTRATED_LITERARY_TEMPLATES.slice(0, 6);
   const recentProjects = projects.slice(0, 4);
 
   return (
@@ -143,26 +138,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center shrink-0">
-            <button
-              type="button"
-              onClick={() => onCreateBlank('square')}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#8B1E24] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-transform hover:bg-[#74181D] active:scale-[0.98] whitespace-nowrap"
-            >
-              <Plus className="h-5 w-5" />
-              নতুন পোস্ট তৈরি করুন
-            </button>
-
-            {hasDraft && (
+          <div className="flex flex-col gap-2.5 shrink-0 sm:items-end">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <button
                 type="button"
-                onClick={onResumeDraft}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#8B735E]/35 bg-[#F5F1EB] px-4 py-3 text-sm font-medium text-[#171717] transition-colors hover:bg-[#EDE6DA] dark:border-white/15 dark:bg-[#2A2623] dark:text-[#F5F1EB] whitespace-nowrap"
+                onClick={() => onCreateBlank('square')}
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#8B1E24] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-transform hover:bg-[#74181D] active:scale-[0.98] whitespace-nowrap"
               >
-                <PenLine className="h-4 w-4 text-[#8B1E24] dark:text-[#E5989B]" />
-                খসড়া চালিয়ে যান
+                <Plus className="h-5 w-5" />
+                নতুন পোস্ট তৈরি করুন
               </button>
-            )}
+
+              {hasDraft && (
+                <button
+                  type="button"
+                  onClick={onResumeDraft}
+                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#8B735E]/35 bg-[#F5F1EB] px-4 py-3 text-sm font-medium text-[#171717] transition-colors hover:bg-[#EDE6DA] dark:border-white/15 dark:bg-[#2A2623] dark:text-[#F5F1EB] whitespace-nowrap"
+                >
+                  <PenLine className="h-4 w-4 text-[#8B1E24] dark:text-[#E5989B]" />
+                  খসড়া চালিয়ে যান
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenTab('my-templates')}
+              className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#8B1E24]/35 bg-[#FAF6F0] px-4 py-2.5 text-xs font-semibold text-[#8B1E24] transition-colors hover:bg-[#8B1E24]/8 dark:border-[#E5989B]/35 dark:bg-[#262220] dark:text-[#E5989B] whitespace-nowrap"
+            >
+              <ImagePlus className="h-4 w-4" />
+              ছবি আপলোড করে পোস্ট তৈরি করুন
+            </button>
           </div>
         </div>
       </section>
@@ -190,17 +196,68 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 className="group flex min-h-[82px] flex-col justify-between rounded-xl border border-black/10 p-3.5 text-left transition-transform hover:-translate-y-0.5 active:scale-[0.98] dark:border-white/10"
                 style={{ backgroundColor: item.bgHex, color: item.textHex }}
               >
-                <div className="flex items-center justify-between">
+                <span className="flex w-full items-center justify-between">
                   <Sparkles className="h-4 w-4 opacity-70" />
                   <ArrowRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-80" />
-                </div>
-                <div className="mt-2">
-                  <p className="text-xs font-bold leading-snug">{item.labelBn}</p>
-                  <p className="mt-0.5 text-[11px] opacity-75">{item.subBn}</p>
-                </div>
+                </span>
+                <span className="mt-2 block">
+                  <span className="block text-xs font-bold leading-snug">{item.labelBn}</span>
+                  <span className="mt-0.5 block text-[11px] opacity-75">{item.subBn}</span>
+                </span>
               </button>
             );
           })}
+        </div>
+      </section>
+
+      {/* Illustrated Literary Collection Showcase */}
+      <section className="space-y-3 rounded-2xl border border-[#8B1E24]/20 bg-[#FAF6F0] p-4 dark:border-[#E5989B]/20 dark:bg-[#1C1917] sm:p-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#8B1E24] dark:text-[#E5989B]" />
+              <h2 className="text-base font-bold text-[#171717] dark:text-[#F5F1EB] sm:text-lg">
+                চিত্রিত প্রিমিয়াম কালেকশন (সাহিত্যিক পোস্টার)
+              </h2>
+            </div>
+            <p className="mt-0.5 text-xs text-[#6D635A] dark:text-[#ACA298]">
+              ভিন্টেজ কাগজ, জলরঙের প্রাকৃতিক দৃশ্য ও দীর্ঘ বাংলা লেখার জন্য ১৫টি বিশেষ ডিজাইন
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenCategory('চিত্রিত প্রিমিয়াম')}
+            className="min-h-[40px] self-start px-1 text-xs font-semibold text-[#8B1E24] hover:underline dark:text-[#E5989B] sm:self-center whitespace-nowrap"
+          >
+            সব ১৫টি দেখুন →
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {featuredIllustrated.map((tpl) => (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => onPreviewTemplate(tpl)}
+              className="group flex flex-col overflow-hidden rounded-xl border border-[#8B735E]/25 bg-white text-left transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-[#24201E]"
+            >
+              <span className="block w-full overflow-hidden border-b border-black/5 dark:border-white/5">
+                <PostCanvasPreview
+                  state={tpl.state}
+                  assetsMap={assetsMap}
+                  renderWidth={280}
+                />
+              </span>
+              <span className="block w-full p-2.5">
+                <span className="block truncate text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">
+                  {tpl.nameBn}
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] text-[#8B1E24] dark:text-[#E5989B]">
+                  চিত্রিত · {tpl.category}
+                </span>
+              </span>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -251,7 +308,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onClick={() => onEditProject(proj)}
                 className="group flex flex-col overflow-hidden rounded-xl border border-black/10 bg-white text-left transition-shadow hover:shadow-md dark:border-white/10 dark:bg-[#1E1C1A]"
               >
-                <div className="relative aspect-square w-full overflow-hidden bg-[#F5F1EB]">
+                <span className="relative block aspect-square w-full overflow-hidden bg-[#F5F1EB]">
                   {proj.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -266,15 +323,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       renderWidth={300}
                     />
                   )}
-                </div>
-                <div className="p-2.5">
-                  <p className="truncate text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">
+                </span>
+                <span className="block w-full p-2.5">
+                  <span className="block truncate text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">
                     {proj.name}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[#8B735E] dark:text-[#A99F95] tabular-nums">
-                    {formatDateBn(proj.updatedAt)}
-                  </p>
-                </div>
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-[#8B735E] dark:text-[#A99F95] tabular-nums">
+                    {formatShortDateBn(proj.updatedAt)}
+                  </span>
+                </span>
               </button>
             ))}
           </div>
@@ -320,7 +377,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onClick={() => onOpenTab('templates')}
             className="min-h-[40px] px-2 text-xs font-semibold text-[#8B1E24] hover:underline dark:text-[#E5989B]"
           >
-            সব ১৮টি দেখুন
+            সব ৩৩টি দেখুন
           </button>
         </div>
 
@@ -332,21 +389,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onPreviewTemplate(tpl)}
               className="group flex flex-col overflow-hidden rounded-xl border border-black/10 bg-white text-left transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-[#1E1C1A]"
             >
-              <div className="w-full overflow-hidden border-b border-black/5 dark:border-white/5">
+              <span className="block w-full overflow-hidden border-b border-black/5 dark:border-white/5">
                 <PostCanvasPreview
                   state={tpl.state}
                   assetsMap={assetsMap}
                   renderWidth={280}
                 />
-              </div>
-              <div className="p-2.5">
-                <p className="truncate text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">
+              </span>
+              <span className="block w-full p-2.5">
+                <span className="block truncate text-xs font-bold text-[#171717] dark:text-[#F5F1EB]">
                   {tpl.nameBn}
-                </p>
-                <p className="mt-0.5 truncate text-[11px] text-[#8B735E] dark:text-[#A99F95]">
-                  {tpl.collection === 'classic' ? 'ক্লাসিক' : 'কালার'} · {tpl.category}
-                </p>
-              </div>
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] text-[#8B735E] dark:text-[#A99F95]">
+                  {tpl.collection === 'illustrated'
+                    ? 'চিত্রিত'
+                    : tpl.collection === 'classic'
+                      ? 'ক্লাসিক'
+                      : 'কালার'}{' '}
+                  · {tpl.category}
+                </span>
+              </span>
             </button>
           ))}
         </div>

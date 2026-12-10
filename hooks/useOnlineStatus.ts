@@ -1,24 +1,25 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-
-function subscribe(callback: () => void) {
-  window.addEventListener('online', callback);
-  window.addEventListener('offline', callback);
-  return () => {
-    window.removeEventListener('online', callback);
-    window.removeEventListener('offline', callback);
-  };
-}
-
-function getSnapshot() {
-  return typeof navigator !== 'undefined' ? navigator.onLine : true;
-}
-
-function getServerSnapshot() {
-  return true;
-}
+import { useEffect, useState } from 'react';
 
 export function useOnlineStatus(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [isOnline, setIsOnline] = useState(true);
+
+  useEffect(() => {
+    const sync = () => {
+      setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+    };
+
+    const rafId = window.requestAnimationFrame(sync);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+
+  return isOnline;
 }
